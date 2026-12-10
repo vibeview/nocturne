@@ -18,10 +18,10 @@ const root = resolve(import.meta.dirname, '..');
 const out = join(root, 'dist');
 const web = join(out, 'web');
 
-// The oldest TV browser VibeView runs: LG webOS 6, Chrome 79 (Samsung Tizen 8
-// is Chrome 108). Metro leaves newer syntax (?., ??) in the bundle; newer
-// built-ins come from src/polyfills.ts.
-const TARGET = 'chrome79';
+// The oldest TV browser VibeView runs: Samsung Tizen 5.5 (2020 models), Chrome
+// 69 (LG webOS 6 is Chrome 79). Metro leaves newer syntax (?., ??, class
+// fields) in the bundle; newer built-ins come from src/polyfills.ts.
+const TARGET = 'chrome69';
 
 function run(cmd, args, opts = {}) {
   execFileSync(cmd, args, { stdio: 'inherit', cwd: root, ...opts });
@@ -51,9 +51,16 @@ for (const name of readdirSync(jsDir).filter((n) => n.endsWith('.js'))) {
   writeFileSync(file, code);
 }
 
-// No white flash before the app draws.
+// No white flash before the app draws. globalThis (Chrome 71+) is defined here,
+// before the bundle: Metro's prelude reads it before src/polyfills.ts runs.
 const indexPath = join(web, 'index.html');
-writeFileSync(indexPath, readFileSync(indexPath, 'utf8').replace('</head>', '<style>html,body{background:#0E1B19}</style></head>'));
+writeFileSync(
+  indexPath,
+  readFileSync(indexPath, 'utf8').replace(
+    '</head>',
+    '<script>if(typeof globalThis==="undefined"){window.globalThis=window}</script><style>html,body{background:#0E1B19}</style></head>',
+  ),
+);
 
 const stage = mkdtempSync(join(tmpdir(), 'nocturne-'));
 try {
