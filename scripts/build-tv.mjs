@@ -51,9 +51,16 @@ for (const name of readdirSync(jsDir).filter((n) => n.endsWith('.js'))) {
   writeFileSync(file, code);
 }
 
-// No white flash before the app draws.
+// No white flash before the app draws. globalThis (Chrome 71+) is defined here,
+// before the bundle: Metro's prelude reads it before src/polyfills.ts runs.
 const indexPath = join(web, 'index.html');
-writeFileSync(indexPath, readFileSync(indexPath, 'utf8').replace('</head>', '<style>html,body{background:#0E1B19}</style></head>'));
+writeFileSync(
+  indexPath,
+  readFileSync(indexPath, 'utf8').replace(
+    '</head>',
+    '<script>if(typeof globalThis==="undefined"){window.globalThis=window}</script><style>html,body{background:#0E1B19}</style></head>',
+  ),
+);
 
 const stage = mkdtempSync(join(tmpdir(), 'nocturne-'));
 try {
